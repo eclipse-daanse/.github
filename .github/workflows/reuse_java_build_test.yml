@@ -2,9 +2,13 @@
 # All inputs are optional; defaults reproduce the previous single-job behaviour.
 #
 # Two contracts that must not break:
-#   * the `build` job saves cache key build-${{ runner.os }}-${{ github.sha }}
-#     (paths ~/.m2/repository/org/eclipse/daanse and **/target) exactly once -
-#     reuse_java_deploy.yml restores it with fail-on-cache-miss: true.
+#   * the `build` job saves cache key
+#     build-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+#     (paths ~/.m2/repository/org/eclipse/daanse and **/target) once per attempt -
+#     the test jobs and reuse_java_deploy.yml restore it with fail-on-cache-miss: true,
+#     falling back to the newest attempt of the same run when only failed jobs are re-run.
+#     A key per run keeps a later run of the same commit from testing against the jars
+#     an earlier run resolved (a cache key cannot be written twice).
 #   * the first job keeps the id `build` and declares no `name:`, so the check
 #     context stays `<callerJobId> / build` for branch protection.
 
@@ -145,7 +149,7 @@ jobs:
         path: |
           ~/.m2/repository/org/eclipse/daanse
           **/target
-        key: build-${{ runner.os }}-${{ github.sha }}
+        key: build-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: Determine test module matrix
       id: modules
@@ -217,7 +221,8 @@ jobs:
         path: |
           ~/.m2/repository/org/eclipse/daanse
           **/target
-        key: build-${{ runner.os }}-${{ github.sha }}
+        key: build-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: build-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-
         fail-on-cache-miss: true
 
     - name: Verify Docker daemon
