@@ -32,7 +32,8 @@ jobs:
           path: |
             ~/.m2/repository/org/eclipse/daanse
             **/target
-          key: build-${{ runner.os }}-${{ github.sha }}
+          key: build-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: build-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-
           fail-on-cache-miss: true
 
       - name: deploy
